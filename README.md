@@ -177,6 +177,8 @@ Avisos de **mensajes nuevos**, **solicitudes de amistad** y **solicitudes acepta
 
 Anuncios **nativos** de Google AdMob (`react-native-google-mobile-ads`) que se ven como una fila de chat (icono, título, una línea y la etiqueta «Anuncio») dentro de *Inicio → Publicaciones* (cada 5 publicaciones) y *Inicio → Cuentas recomendadas* (cada 4 cuentas). Si no hay anuncio disponible, la fila no ocupa espacio. Al abrir la app se pide el consentimiento de anuncios cuando la ley lo exige (UE/Reino Unido, formulario de Google UMP) y después se inicia el SDK. Solo Android; en la web no hay anuncios. Requiere el APK `1.5.0` o superior.
 
+La política de privacidad (obligatoria para AdMob y Google Play) está en [`PRIVACIDAD.md`](PRIVACIDAD.md).
+
 Mientras no haya cuenta propia se usan los **IDs de prueba de Google** (anuncios de ejemplo, sin ingresos). Para cobrar:
 
 1. Crea la app de Android y un bloque de anuncios **Nativo** en [AdMob](https://admob.google.com).
