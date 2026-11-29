@@ -86,25 +86,28 @@ function RecommendedRow({
   const router = useRouter();
   const { colors } = useAppTheme();
   return (
-    <Card
-      onPress={() => router.push(`/profile/${profile.uid}`)}
-      accessibilityLabel={`Ver perfil de ${profile.displayName}`}
-      style={styles.row}
-      testID={`recommended-${profile.uid}`}>
-      <Avatar uid={profile.uid} name={profile.displayName} version={profile.avatarUpdatedAt} size={48} />
-      <View style={styles.texts}>
-        <ThemedText variant="bodyStrong" numberOfLines={1}>
-          {profile.displayName}
-        </ThemedText>
-        <ThemedText variant="caption" color="textSecondary" numberOfLines={1}>
-          @{profile.username}
-        </ThemedText>
-        {profile.bio ? (
-          <ThemedText variant="caption" color="textSecondary" numberOfLines={2}>
-            {profile.bio}
+    <Card style={styles.row} testID={`recommended-${profile.uid}`}>
+      <Pressable
+        onPress={() => router.push(`/profile/${profile.uid}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver perfil de ${profile.displayName}`}
+        style={styles.identity}
+        testID={`recommended-open-${profile.uid}`}>
+        <Avatar uid={profile.uid} name={profile.displayName} version={profile.avatarUpdatedAt} size={48} />
+        <View style={styles.texts}>
+          <ThemedText variant="bodyStrong" numberOfLines={1}>
+            {profile.displayName}
           </ThemedText>
-        ) : null}
-      </View>
+          <ThemedText variant="caption" color="textSecondary" numberOfLines={1}>
+            @{profile.username}
+          </ThemedText>
+          {profile.bio ? (
+            <ThemedText variant="caption" color="textSecondary" numberOfLines={2}>
+              {profile.bio}
+            </ThemedText>
+          ) : null}
+        </View>
+      </Pressable>
       <Pressable
         onPress={onToggleFollow}
         disabled={busy}
@@ -134,6 +137,7 @@ function RecommendedRow({
 const styles = StyleSheet.create({
   list: { gap: Spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   texts: { flex: 1, gap: Spacing.xxs },
   follow: {
     minWidth: 92,
