@@ -136,7 +136,7 @@ Como las publicaciones, se guardan en Firestore **sin cifrar**.
 - `communities/{id}`: nombre, `nameLower` (para buscar por el comienzo del nombre), descripción, creador y número de miembros. No se pueden editar ni borrar.
 - `communityMembers/{comunidad_uid}`: quién está en cada comunidad. Al unirse o salir, las reglas exigen que el contador cambie exactamente en ±1 en la misma operación.
 - `communities/{id}/posts/{postId}`: autor, texto y fecha. Las reglas solo aceptan esos campos (nada de fotos ni enlaces), exigen ser miembro para publicar y solo dejan borrar al autor o a quien creó la comunidad.
-- Eliminar una comunidad: solo quien la creó. La app borra primero sus publicaciones y miembros y al final la comunidad, así que si falla a mitad se puede reintentar.
+- Eliminar una comunidad: solo quien la creó. La app la marca con `deleting: true` (las reglas solo dejan a quien la creó quitar miembros ajenos en ese estado), borra sus publicaciones y miembros leyendo del servidor (no funciona sin conexión) y al final la comunidad, así que si falla a mitad se puede reintentar.
 - No necesitan índices compuestos: todas las consultas usan un solo campo.
 
 ### Chat directo entre teléfonos (P2P)
