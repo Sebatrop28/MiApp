@@ -285,7 +285,8 @@ service cloud.firestore {
             && !exists(memberPath(id, me())) && existsAfter(memberPath(id, me())))
           || (request.resource.data.memberCount == resource.data.memberCount - 1
             && exists(memberPath(id, me())) && !existsAfter(memberPath(id, me()))));
-      allow delete: if false;
+      // Solo quien la creó la borra (antes borra sus publicaciones y miembros).
+      allow delete: if signedIn() && resource.data.ownerUid == me();
 
       match /posts/{postId} {
         allow read: if signedIn();
@@ -318,10 +319,15 @@ service cloud.firestore {
             == get(path('communities', request.resource.data.communityId)).data.memberCount + 1
           : getAfter(path('communities', request.resource.data.communityId)).data.ownerUid == me());
       allow update: if false;
+      // Salir (el contador baja en 1), quien creó la comunidad al borrarla, o limpiar
+      // la propia entrada de una comunidad que ya no existe.
       allow delete: if signedIn()
-        && resource.data.uid == me()
-        && getAfter(path('communities', resource.data.communityId)).data.memberCount
-          == get(path('communities', resource.data.communityId)).data.memberCount - 1;
+        && (!exists(path('communities', resource.data.communityId))
+          ? resource.data.uid == me()
+          : (get(path('communities', resource.data.communityId)).data.ownerUid == me()
+            || (resource.data.uid == me()
+              && getAfter(path('communities', resource.data.communityId)).data.memberCount
+                == get(path('communities', resource.data.communityId)).data.memberCount - 1)));
     }
 
     function otherMember(members) {

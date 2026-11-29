@@ -192,6 +192,27 @@ export async function createCommunityPost(communityId: string, author: UserProfi
   await batch.commit();
 }
 
+const BATCH_LIMIT = 450;
+
+/**
+ * Borra la comunidad con sus publicaciones y miembros (solo quien la creó).
+ * La comunidad se borra al final: si algo falla a mitad, sigue existiendo y se puede reintentar.
+ */
+export async function deleteCommunity(communityId: string): Promise<void> {
+  const db = getFirebaseDb();
+  const [posts, members] = await Promise.all([
+    getDocs(collection(db, 'communities', communityId, 'posts')),
+    getDocs(query(collection(db, 'communityMembers'), where('communityId', '==', communityId))),
+  ]);
+  const refs = [...posts.docs, ...members.docs].map((d) => d.ref);
+  for (let i = 0; i < refs.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + BATCH_LIMIT).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+  await deleteDoc(doc(db, 'communities', communityId));
+}
+
 export async function deleteCommunityPost(communityId: string, postId: string): Promise<void> {
   await deleteDoc(doc(getFirebaseDb(), 'communities', communityId, 'posts', postId));
 }

@@ -37,7 +37,7 @@ Base profesional de una aplicación Android construida con **React Native + Expo
 | Notas | Bloc de notas: crea, edita y elimina notas. Todo lo que escribes se guarda automáticamente en el dispositivo (AsyncStorage), aunque cierres la app. Cada cuenta tiene sus propias notas en ese dispositivo. La primera línea se usa como título; las notas vacías se descartan al salir. |
 | Ajustes | Tema (Sistema / Claro / Oscuro), notificaciones (mensajes y solicitudes de amistad) y modo de prueba de errores. Se guardan en el dispositivo con AsyncStorage. |
 | Estados | Esqueletos de carga, indicadores, «deslizar para actualizar», mensajes de error con botón **Reintentar**, avisos no bloqueantes y `ErrorBoundary` global. |
-| Comunidades | Espacios públicos que crea cualquier persona con nombre y descripción. Se buscan por nombre y cualquiera se **une** o **sale** con un botón. Solo los miembros publican, y **solo texto** (hasta 1000 caracteres). Cada autor borra lo suyo y quien creó la comunidad puede borrar cualquier publicación. No caducan. |
+| Comunidades | Espacios públicos que crea cualquier persona con nombre y descripción. Se buscan por nombre y cualquiera se **une** o **sale** con un botón. Solo los miembros publican, y **solo texto** (hasta 1000 caracteres). Cada autor borra lo suyo y quien creó la comunidad puede borrar cualquier publicación o **eliminar la comunidad** entera (con sus publicaciones y miembros). No caducan. |
 | Información | *Ajustes → Información de la app*: versión, compilación, identificador, fecha de instalación, datos del dispositivo y tecnologías (`expo-application`, `expo-device`, `expo-constants`). |
 | Calidad | TypeScript estricto, ESLint (`eslint-config-expo`), Jest + React Native Testing Library. |
 | Compilación | `eas.json` con perfil `preview` (APK) y `production` (AAB para Google Play). |
@@ -136,6 +136,7 @@ Como las publicaciones, se guardan en Firestore **sin cifrar**.
 - `communities/{id}`: nombre, `nameLower` (para buscar por el comienzo del nombre), descripción, creador y número de miembros. No se pueden editar ni borrar.
 - `communityMembers/{comunidad_uid}`: quién está en cada comunidad. Al unirse o salir, las reglas exigen que el contador cambie exactamente en ±1 en la misma operación.
 - `communities/{id}/posts/{postId}`: autor, texto y fecha. Las reglas solo aceptan esos campos (nada de fotos ni enlaces), exigen ser miembro para publicar y solo dejan borrar al autor o a quien creó la comunidad.
+- Eliminar una comunidad: solo quien la creó. La app borra primero sus publicaciones y miembros y al final la comunidad, así que si falla a mitad se puede reintentar.
 - No necesitan índices compuestos: todas las consultas usan un solo campo.
 
 ### Chat directo entre teléfonos (P2P)
