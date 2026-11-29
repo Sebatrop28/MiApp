@@ -3,9 +3,13 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getCountFromServer,
   getDoc,
+  getDocs,
+  limit,
   onSnapshot,
+  orderBy,
   query,
   setDoc,
   updateDoc,
@@ -15,6 +19,7 @@ import {
 } from 'firebase/firestore';
 
 import { BIO_MAX_LENGTH } from '@/utils/posts';
+import { pickRandom, randomIdPivot } from '@/utils/recommendations';
 import { DISPLAY_NAME_MAX_LENGTH, friendRequestId } from '@/utils/username';
 
 import { getFirebaseDb } from './firebase';
@@ -58,6 +63,23 @@ export function subscribeToPublicProfile(
     (snap) => callback(snap.exists() ? toPublicProfile(uid, snap.data()) : null),
     (e) => onError(toProfilesErrorMessage(e)),
   );
+}
+
+const RECOMMENDATION_SAMPLE = 30;
+
+/**
+ * Perfiles al azar para «Cuentas recomendadas», sin los de `exclude` (tú y a quien ya sigues).
+ * Lee desde un id al azar y, dando la vuelta, desde el principio; así no hace falta un campo aleatorio en cada perfil.
+ */
+export async function getRecommendedProfiles(exclude: readonly string[], count = 8): Promise<PublicProfile[]> {
+  const profiles = collection(getFirebaseDb(), 'profiles');
+  const pivot = randomIdPivot();
+  const [after, wrapped] = await Promise.all([
+    getDocs(query(profiles, where(documentId(), '>=', pivot), orderBy(documentId()), limit(RECOMMENDATION_SAMPLE))),
+    getDocs(query(profiles, where(documentId(), '<', pivot), orderBy(documentId()), limit(RECOMMENDATION_SAMPLE))),
+  ]);
+  const candidates = [...after.docs, ...wrapped.docs].map((d) => toPublicProfile(d.id, d.data()));
+  return pickRandom(candidates, exclude, count);
 }
 
 export async function updateProfile(uid: string, changes: { displayName: string; bio: string }): Promise<void> {

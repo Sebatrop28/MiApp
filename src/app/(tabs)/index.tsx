@@ -1,16 +1,18 @@
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Banner } from '@/components/feedback/banner';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SkeletonList } from '@/components/feedback/skeleton';
 import { PostCard } from '@/components/posts/post-card';
+import { RecommendedAccounts } from '@/components/profiles/recommended-accounts';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ThemedText } from '@/components/ui/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
@@ -24,7 +26,13 @@ import { getGreeting } from '@/utils/greeting';
 
 let cleanedUp = false;
 
-/** Inicio: publicaciones de las últimas 24 h tuyas y de la gente que sigues. */
+type HomeTab = 'posts' | 'recommended';
+const HOME_TABS = [
+  { value: 'posts', label: 'Publicaciones' },
+  { value: 'recommended', label: 'Cuentas recomendadas' },
+] as const;
+
+/** Inicio: publicaciones de las últimas 24 h tuyas y de la gente que sigues, y cuentas recomendadas. */
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
@@ -35,6 +43,8 @@ export default function HomeScreen() {
   const feed = useFeed(authors, settings.simulateNetworkErrors);
   const { colors } = useAppTheme();
   const firstName = (profile?.displayName ?? user?.displayName ?? '').split(' ')[0];
+  const [tab, setTab] = useState<HomeTab>('posts');
+  const showRecommended = profile !== null && tab === 'recommended';
 
   // Una vez por sesión, ayuda a borrar las publicaciones expiradas (sin TTL del plan de pago).
   useEffect(() => {
@@ -46,8 +56,8 @@ export default function HomeScreen() {
   return (
     <Screen
       title={firstName ? `${getGreeting()}, ${firstName}` : getGreeting()}
-      subtitle="Lo de las últimas 24 horas de la gente que sigues"
-      onRefresh={feed.retry}
+      subtitle={showRecommended ? 'Personas de la app que quizá quieras seguir' : 'Lo de las últimas 24 horas de la gente que sigues'}
+      onRefresh={showRecommended ? undefined : feed.retry}
       refreshing={false}
       headerRight={
         profile ? (
@@ -64,43 +74,59 @@ export default function HomeScreen() {
         ) : null
       }
       testID="home-screen">
-      {profile ? (
-        <Card onPress={() => router.push('/new-post')} style={styles.composer} accessibilityLabel="Escribir una publicación" testID="button-new-post">
-          <Avatar uid={profile.uid} name={profile.displayName} size={40} />
-          <View style={[styles.composerInput, { backgroundColor: colors.surfaceAlt }]}>
-            <ThemedText color="textSecondary" numberOfLines={1}>
-              ¿Qué quieres compartir hoy?
-            </ThemedText>
+      {profile ? <SegmentedControl accessibilityLabel="Contenido de Inicio" options={HOME_TABS} value={tab} onChange={setTab} /> : null}
+
+      {showRecommended ? (
+        following ? (
+          <RecommendedAccounts viewerUid={profile.uid} following={following} />
+        ) : (
+          <SkeletonList count={3} />
+        )
+      ) : (
+        <>
+          {profile ? (
+            <Card
+              onPress={() => router.push('/new-post')}
+              style={styles.composer}
+              accessibilityLabel="Escribir una publicación"
+              testID="button-new-post">
+              <Avatar uid={profile.uid} name={profile.displayName} size={40} />
+              <View style={[styles.composerInput, { backgroundColor: colors.surfaceAlt }]}>
+                <ThemedText color="textSecondary" numberOfLines={1}>
+                  ¿Qué quieres compartir hoy?
+                </ThemedText>
+              </View>
+              <Icon name="add_photo_alternate" color="primary" />
+            </Card>
+          ) : profileStatus === 'ready' ? (
+            <View style={styles.gap}>
+              <Banner message="Para publicar y seguir a personas, primero elige tu nombre de usuario en Amigos." />
+              <Button label="Ir a Amigos" icon="group" variant="secondary" onPress={() => router.navigate('/friends')} />
+            </View>
+          ) : null}
+
+          {followingError ? <Banner tone="error" message={followingError} /> : null}
+          {profile && feed.status === 'loading' && feed.posts.length === 0 ? <SkeletonList count={3} /> : null}
+
+          {feed.status === 'error' ? <FeedError message={feed.error} onRetry={feed.retry} /> : null}
+
+          {feed.status === 'ready' && feed.posts.length === 0 ? (
+            <View style={styles.empty}>
+              <Icon name="forum" size={40} color="textSecondary" />
+              <ThemedText color="textSecondary" style={styles.center}>
+                {following && following.length > 0
+                  ? 'La gente que sigues no ha publicado nada en las últimas 24 horas.'
+                  : 'Sigue a personas para ver aquí lo que publican.'}
+              </ThemedText>
+              <Button label="Buscar personas" icon="person_search" variant="secondary" onPress={() => router.push('/search')} />
+            </View>
+          ) : null}
+
+          <View style={styles.gap}>
+            {user ? feed.posts.map((post) => <PostCard key={post.id} post={post} viewerUid={user.uid} />) : null}
           </View>
-          <Icon name="add_photo_alternate" color="primary" />
-        </Card>
-      ) : profileStatus === 'ready' ? (
-        <View style={styles.gap}>
-          <Banner message="Para publicar y seguir a personas, primero elige tu nombre de usuario en Amigos." />
-          <Button label="Ir a Amigos" icon="group" variant="secondary" onPress={() => router.navigate('/friends')} />
-        </View>
-      ) : null}
-
-      {followingError ? <Banner tone="error" message={followingError} /> : null}
-      {profile && feed.status === 'loading' && feed.posts.length === 0 ? <SkeletonList count={3} /> : null}
-
-      {feed.status === 'error' ? <FeedError message={feed.error} onRetry={feed.retry} /> : null}
-
-      {feed.status === 'ready' && feed.posts.length === 0 ? (
-        <View style={styles.empty}>
-          <Icon name="forum" size={40} color="textSecondary" />
-          <ThemedText color="textSecondary" style={styles.center}>
-            {following && following.length > 0
-              ? 'La gente que sigues no ha publicado nada en las últimas 24 horas.'
-              : 'Sigue a personas para ver aquí lo que publican.'}
-          </ThemedText>
-          <Button label="Buscar personas" icon="person_search" variant="secondary" onPress={() => router.push('/search')} />
-        </View>
-      ) : null}
-
-      <View style={styles.gap}>
-        {user ? feed.posts.map((post) => <PostCard key={post.id} post={post} viewerUid={user.uid} />) : null}
-      </View>
+        </>
+      )}
     </Screen>
   );
 }
@@ -134,10 +160,30 @@ function HeaderButton({ icon, label, onPress, testID }: { icon: IconName; label:
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  headerButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.md },
-  composerInput: { flex: 1, borderRadius: Radius.pill, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
+  headerButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.md,
+  },
+  composerInput: {
+    flex: 1,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
   gap: { gap: Spacing.md },
-  empty: { alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.xxl },
+  empty: {
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.xxl,
+  },
   center: { textAlign: 'center' },
 });
