@@ -22,7 +22,7 @@ export function reset() {
   profiles.clear();
   follows.clear();
   listeners.clear();
-  [follow, unfollow, updateProfile, setAvatar, removeAvatar].forEach((mock) => mock.mockClear());
+  [follow, unfollow, updateProfile, setAvatar, removeAvatar, getRecommendedProfiles].forEach((mock) => mock.mockClear());
 }
 
 export function addProfile(profile: Omit<PublicProfile, 'bio' | 'avatarUpdatedAt'> & Partial<PublicProfile>) {
@@ -54,6 +54,10 @@ export async function getFollowCounts(uid: string) {
   const all = [...follows].map((f) => f.split('_'));
   return { followers: all.filter(([, b]) => b === uid).length, following: all.filter(([a]) => a === uid).length };
 }
+
+export const getRecommendedProfiles = jest.fn(async (exclude: readonly string[], count = 8) =>
+  [...profiles.values()].filter((p) => !exclude.includes(p.uid)).slice(0, count),
+);
 
 export const updateProfile = jest.fn(async (uid: string, changes: { displayName: string; bio: string }) => {
   const current = profiles.get(uid);

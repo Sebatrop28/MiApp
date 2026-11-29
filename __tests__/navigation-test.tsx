@@ -176,6 +176,29 @@ describe('navegación', () => {
     expect(mockPosts.setLiked).toHaveBeenLastCalledWith('x1', TEST_USER.uid, true);
   });
 
+  it('muestra cuentas recomendadas en Inicio y permite seguirlas', async () => {
+    mockFriends.addProfile({ uid: TEST_USER.uid, username: 'ana', displayName: 'Ana' });
+    mockProfiles.addProfile({ uid: TEST_USER.uid, username: 'ana', displayName: 'Ana' });
+    mockProfiles.addProfile({ uid: 'u7', username: 'sofia', displayName: 'Sofía', bio: 'Fotógrafa' });
+    mockProfiles.addProfile({ uid: 'u9', username: 'luis', displayName: 'Luis' });
+    await mockProfiles.follow(TEST_USER.uid, 'u9');
+    await renderRouter(routes, { initialUrl: '/' });
+
+    await fireEvent.press(await screen.findByTestId('segment-recommended'));
+    expect(await screen.findByTestId('recommended-u7')).toBeTruthy();
+    expect(screen.getByText('Fotógrafa')).toBeTruthy();
+    expect(screen.queryByTestId('recommended-u9')).toBeNull();
+    expect(screen.queryByTestId(`recommended-${TEST_USER.uid}`)).toBeNull();
+    expect(mockProfiles.getRecommendedProfiles).toHaveBeenLastCalledWith([TEST_USER.uid, 'u9']);
+
+    await fireEvent.press(screen.getByTestId('button-follow-u7'));
+    expect(await screen.findByText('Siguiendo')).toBeTruthy();
+    expect(mockProfiles.follow).toHaveBeenLastCalledWith(TEST_USER.uid, 'u7');
+
+    await fireEvent.press(screen.getByTestId('segment-posts'));
+    expect(await screen.findByTestId('button-new-post')).toBeTruthy();
+  });
+
   it('publica un mensaje con foto y enlace desde Inicio', async () => {
     mockFriends.addProfile({ uid: TEST_USER.uid, username: 'ana', displayName: 'Ana' });
     await renderRouter(routes, { initialUrl: '/' });
