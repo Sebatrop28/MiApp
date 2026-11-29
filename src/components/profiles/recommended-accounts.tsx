@@ -14,6 +14,9 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useAppTheme } from '@/hooks/use-theme';
 import { follow, getRecommendedProfiles, toProfilesErrorMessage, unfollow, type PublicProfile } from '@/services/profiles';
+import { NativeAdRow } from '@/components/ads/native-ad-row';
+import { AD_EVERY_PROFILES } from '@/constants/ads';
+import { withAdSlots } from '@/utils/ads';
 
 /** Perfiles al azar de otras personas de la app para seguirlas desde Inicio. */
 export function RecommendedAccounts({ viewerUid, following }: { viewerUid: string; following: readonly string[] }) {
@@ -51,15 +54,19 @@ export function RecommendedAccounts({ viewerUid, following }: { viewerUid: strin
           </ThemedText>
         </View>
       ) : (
-        profiles.map((profile) => (
-          <RecommendedRow
-            key={profile.uid}
-            profile={profile}
-            isFollowing={following.includes(profile.uid)}
-            busy={busyUid === profile.uid}
-            onToggleFollow={() => void toggleFollow(profile.uid)}
-          />
-        ))
+        withAdSlots(profiles, AD_EVERY_PROFILES).map((slot) =>
+          slot.type === 'ad' ? (
+            <NativeAdRow key={slot.key} />
+          ) : (
+            <RecommendedRow
+              key={slot.item.uid}
+              profile={slot.item}
+              isFollowing={following.includes(slot.item.uid)}
+              busy={busyUid === slot.item.uid}
+              onToggleFollow={() => void toggleFollow(slot.item.uid)}
+            />
+          ),
+        )
       )}
       <Button
         label="Ver otras cuentas"

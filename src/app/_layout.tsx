@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorState } from '@/components/feedback/error-state';
 import { Colors, Spacing } from '@/constants/theme';
+import { AdsProvider } from '@/context/ads-context';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { ChatProvider } from '@/context/chat-context';
 import { FriendsProvider } from '@/context/friends-context';
@@ -203,7 +204,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SettingsProvider>
         <AuthProvider>
-          <RootNavigator />
+          <AdsProvider>
+            <RootNavigator />
+          </AdsProvider>
         </AuthProvider>
       </SettingsProvider>
     </SafeAreaProvider>

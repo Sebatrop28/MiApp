@@ -13,6 +13,7 @@ Base profesional de una aplicación Android construida con **React Native + Expo
    - [Amigos: crear Firestore](#amigos-crear-firestore)
    - [Chat directo entre teléfonos (P2P)](#chat-directo-entre-teléfonos-p2p)
    - [Notificaciones](#notificaciones)
+   - [Anuncios](#anuncios)
 5. [Ejecutar en desarrollo](#ejecutar-en-desarrollo)
 6. [Comprobaciones de calidad](#comprobaciones-de-calidad)
 7. [Generar el APK con EAS Build](#generar-el-apk-con-eas-build)
@@ -33,6 +34,7 @@ Base profesional de una aplicación Android construida con **React Native + Expo
 | Cuentas | Hay que iniciar sesión para usar la app. Registro con nombre, correo y contraseña (se envía un correo de verificación), inicio de sesión con correo o con **Google** (Android), recuperación de contraseña y cierre de sesión en *Ajustes*. La sesión se recuerda entre aperturas. Firebase Auth. |
 | Actualizaciones | *Ajustes → Actualizaciones*: buscar e instalar versiones nuevas sin reinstalar el APK (EAS Update) y opción **Actualizar automáticamente** (al abrir la app descarga la versión nueva y ofrece reiniciar). |
 | Inicio | Muro con tus publicaciones y las de la gente que **sigues**: texto (hasta 1000 caracteres), una foto y un enlace a un archivo o página (por ejemplo, de Google Drive). Cada publicación dura **24 horas** y muestra cuánto le queda. Se puede dar «me gusta» y borrar las propias. Hace falta tener nombre de usuario (pestaña Amigos) para publicar. Arriba, la pestaña **Cuentas recomendadas** muestra perfiles al azar de otras personas de la app (sin ti ni a quien ya sigues) con botón **Seguir** y «Ver otras cuentas». |
+| Anuncios | En Android, una fila de anuncio nativo (Google AdMob) con forma de chat y la etiqueta **Anuncio** cada 5 publicaciones y cada 4 cuentas recomendadas. Sin ventanas emergentes ni pantalla completa. En la web no hay anuncios. |
 | Perfiles | Foto de perfil, nombre visible y descripción (hasta 160 caracteres) editables. Cada perfil muestra seguidores, seguidos, sus publicaciones activas y el botón **Seguir** (sin aceptación; aparte de Amigos, que sirve para el chat). Búsqueda de personas por @usuario. |
 | Notas | Bloc de notas: crea, edita y elimina notas. Todo lo que escribes se guarda automáticamente en el dispositivo (AsyncStorage), aunque cierres la app. Cada cuenta tiene sus propias notas en ese dispositivo. La primera línea se usa como título; las notas vacías se descartan al salir. |
 | Ajustes | Tema (Sistema / Claro / Oscuro), notificaciones (mensajes y solicitudes de amistad) y modo de prueba de errores. Se guardan en el dispositivo con AsyncStorage. |
@@ -170,6 +172,17 @@ Avisos de **mensajes nuevos**, **solicitudes de amistad** y **solicitudes acepta
 2. En Firebase → **Configuración del proyecto** → **Cuentas de servicio** → **Generar nueva clave privada**. Ese JSON **sí es secreto: no lo subas a Git**.
 3. Súbelo a EAS: `npx eas-cli@latest credentials` → Android → `production`/`preview` → **Google Service Account** → **Manage your Google Service Account Key for Push Notifications (FCM V1)** → sube el JSON. ([Guía de Expo](https://docs.expo.dev/push-notifications/fcm-credentials/))
 4. Compila un APK nuevo (`npm run build:apk`, o fusiona en `main` y el flujo lo hace solo) e instálalo.
+
+### Anuncios
+
+Anuncios **nativos** de Google AdMob (`react-native-google-mobile-ads`) que se ven como una fila de chat (icono, título, una línea y la etiqueta «Anuncio») dentro de *Inicio → Publicaciones* (cada 5 publicaciones) y *Inicio → Cuentas recomendadas* (cada 4 cuentas). Si no hay anuncio disponible, la fila no ocupa espacio. Al abrir la app se pide el consentimiento de anuncios cuando la ley lo exige (UE/Reino Unido, formulario de Google UMP) y después se inicia el SDK. Solo Android; en la web no hay anuncios. Requiere el APK `1.5.0` o superior.
+
+Mientras no haya cuenta propia se usan los **IDs de prueba de Google** (anuncios de ejemplo, sin ingresos). Para cobrar:
+
+1. Crea la app de Android y un bloque de anuncios **Nativo** en [AdMob](https://admob.google.com).
+2. Pon el **ID de la app** (`ca-app-pub-…~…`) en `androidAppId` del plugin `react-native-google-mobile-ads` en `app.json`, y el **ID del bloque** (`ca-app-pub-…/…`) en `PRODUCTION_NATIVE_AD_UNIT_ID` de `src/constants/ads.ts`. En desarrollo (`__DEV__`) se siguen usando los de prueba.
+3. En AdMob → **Privacidad y mensajes**, crea el mensaje de consentimiento (RGPD).
+4. Compila un APK nuevo.
 
 ---
 
@@ -338,9 +351,9 @@ MiApp/
 │   │   └── feedback/          # LoadingState, SkeletonList, ErrorState, Banner
 │   ├── config/                # Lectura de la configuración de Firebase (app.json → extra)
 │   ├── constants/theme.ts     # Tokens de diseño (colores, espaciado, tipografía)
-│   ├── context/               # Proveedores: ajustes, sesión, notas, notificaciones, amigos y chat
+│   ├── context/               # Proveedores: ajustes, sesión, anuncios, notas, notificaciones, amigos y chat
 │   ├── hooks/                 # useAppTheme, useAsync, useFeed, useFollowing, useAutoUpdate
-│   ├── services/              # Acceso a datos: Firebase (Auth, Firestore), Google, chat P2P, notificaciones y push, publicaciones, comunidades, almacenamiento
+│   ├── services/              # Acceso a datos: Firebase (Auth, Firestore), Google, chat P2P, anuncios, notificaciones y push, publicaciones, comunidades, almacenamiento
 │   └── utils/                 # Funciones puras (errores, saludo, fechas...)
 ├── app.json                   # Configuración de Expo (nombre, paquete Android, iconos)
 ├── eas.json                   # Perfiles de EAS Build / Submit

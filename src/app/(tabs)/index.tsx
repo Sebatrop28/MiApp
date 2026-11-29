@@ -5,6 +5,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Banner } from '@/components/feedback/banner';
 import { ErrorState } from '@/components/feedback/error-state';
 import { SkeletonList } from '@/components/feedback/skeleton';
+import { NativeAdRow } from '@/components/ads/native-ad-row';
 import { PostCard } from '@/components/posts/post-card';
 import { RecommendedAccounts } from '@/components/profiles/recommended-accounts';
 import { Avatar } from '@/components/ui/avatar';
@@ -14,6 +15,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ThemedText } from '@/components/ui/themed-text';
+import { AD_EVERY_POSTS } from '@/constants/ads';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useFriends } from '@/context/friends-context';
@@ -23,6 +25,7 @@ import { useFollowing } from '@/hooks/use-following';
 import { useAppTheme } from '@/hooks/use-theme';
 import { cleanupExpiredPosts, splitIndexLink } from '@/services/posts';
 import { getGreeting } from '@/utils/greeting';
+import { withAdSlots } from '@/utils/ads';
 
 let cleanedUp = false;
 
@@ -123,7 +126,15 @@ export default function HomeScreen() {
           ) : null}
 
           <View style={styles.gap}>
-            {user ? feed.posts.map((post) => <PostCard key={post.id} post={post} viewerUid={user.uid} />) : null}
+            {user
+              ? withAdSlots(feed.posts, AD_EVERY_POSTS).map((slot) =>
+                  slot.type === 'ad' ? (
+                    <NativeAdRow key={slot.key} />
+                  ) : (
+                    <PostCard key={slot.item.id} post={slot.item} viewerUid={user.uid} />
+                  ),
+                )
+              : null}
           </View>
         </>
       )}
