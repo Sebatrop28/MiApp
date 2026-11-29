@@ -284,8 +284,13 @@ service cloud.firestore {
         && ((request.resource.data.memberCount == resource.data.memberCount + 1
             && !exists(memberPath(id, me())) && existsAfter(memberPath(id, me())))
           || (request.resource.data.memberCount == resource.data.memberCount - 1
-            && exists(memberPath(id, me())) && !existsAfter(memberPath(id, me()))));
-      allow delete: if false;
+            && exists(memberPath(id, me())) && !existsAfter(memberPath(id, me()))))
+        // Quien la creó la marca como «borrándose» antes de quitar a sus miembros.
+        || (signedIn() && resource.data.ownerUid == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleting'])
+          && request.resource.data.deleting == true);
+      // Solo quien la creó la borra (antes borra sus publicaciones y miembros).
+      allow delete: if signedIn() && resource.data.ownerUid == me();
 
       match /posts/{postId} {
         allow read: if signedIn();
@@ -318,10 +323,16 @@ service cloud.firestore {
             == get(path('communities', request.resource.data.communityId)).data.memberCount + 1
           : getAfter(path('communities', request.resource.data.communityId)).data.ownerUid == me());
       allow update: if false;
+      // Salir (el contador baja en 1), quien creó la comunidad al borrarla (marcada con `deleting`), o limpiar
+      // la propia entrada de una comunidad que ya no existe.
       allow delete: if signedIn()
-        && resource.data.uid == me()
-        && getAfter(path('communities', resource.data.communityId)).data.memberCount
-          == get(path('communities', resource.data.communityId)).data.memberCount - 1;
+        && (!exists(path('communities', resource.data.communityId))
+          ? resource.data.uid == me()
+          : ((get(path('communities', resource.data.communityId)).data.ownerUid == me()
+              && get(path('communities', resource.data.communityId)).data.get('deleting', false) == true)
+            || (resource.data.uid == me()
+              && getAfter(path('communities', resource.data.communityId)).data.memberCount
+                == get(path('communities', resource.data.communityId)).data.memberCount - 1)));
     }
 
     function otherMember(members) {

@@ -2,7 +2,9 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   increment,
   limit,
   onSnapshot,
@@ -10,6 +12,7 @@ import {
   query,
   where,
   writeBatch,
+  updateDoc,
   type Unsubscribe,
 } from 'firebase/firestore';
 
@@ -190,6 +193,32 @@ export async function createCommunityPost(communityId: string, author: UserProfi
     createdAt: Date.now(),
   });
   await batch.commit();
+}
+
+const BATCH_LIMIT = 450;
+
+/**
+ * Borra la comunidad con sus publicaciones y miembros (solo quien la creó).
+ * Primero la marca con `deleting` (las reglas solo dejan borrar miembros ajenos así) y la borra al final:
+ * si algo falla a mitad, sigue existiendo y se puede reintentar. Lee del servidor para no borrar
+ * con una lista incompleta de la caché sin conexión.
+ */
+export async function deleteCommunity(communityId: string): Promise<void> {
+  const db = getFirebaseDb();
+  const ref = doc(db, 'communities', communityId);
+  await getDocFromServer(ref);
+  await updateDoc(ref, { deleting: true });
+  const [posts, members] = await Promise.all([
+    getDocsFromServer(collection(db, 'communities', communityId, 'posts')),
+    getDocsFromServer(query(collection(db, 'communityMembers'), where('communityId', '==', communityId))),
+  ]);
+  const refs = [...posts.docs, ...members.docs].map((d) => d.ref);
+  for (let i = 0; i < refs.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + BATCH_LIMIT).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+  await deleteDoc(ref);
 }
 
 export async function deleteCommunityPost(communityId: string, postId: string): Promise<void> {

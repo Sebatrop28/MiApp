@@ -83,6 +83,13 @@ export const createCommunityPost = jest.fn(async (id: string, author: UserProfil
   emit();
 });
 
+export const deleteCommunity = jest.fn(async (id: string) => {
+  communities.delete(id);
+  posts.delete(id);
+  [...members.keys()].filter((key) => members.get(key)?.communityId === id).forEach((key) => members.delete(key));
+  emit();
+});
+
 export const deleteCommunityPost = jest.fn(async (id: string, postId: string) => {
   posts.set(id, (posts.get(id) ?? []).filter((p) => p.id !== postId));
   emit();

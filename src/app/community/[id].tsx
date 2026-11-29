@@ -18,6 +18,7 @@ import { useFriends } from '@/context/friends-context';
 import {
   COMMUNITY_POSTS_PAGE,
   createCommunityPost,
+  deleteCommunity,
   deleteCommunityPost,
   joinCommunity,
   leaveCommunity,
@@ -44,7 +45,7 @@ export default function CommunityScreen() {
   const [posts, setPosts] = useState<{ id: string; value: CommunityPost[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState<'join' | 'post' | null>(null);
+  const [busy, setBusy] = useState<'join' | 'post' | 'delete' | null>(null);
   const [max, setMax] = useState(COMMUNITY_POSTS_PAGE);
 
   useEffect(() => subscribeToCommunity(id, (value) => setCommunity({ id, value }), setError), [id]);
@@ -59,7 +60,7 @@ export default function CommunityScreen() {
   const list = posts?.id === id ? posts.value : null;
   const isOwner = current?.ownerUid === uid;
 
-  const run = async (kind: 'join' | 'post', action: () => Promise<void>) => {
+  const run = async (kind: 'join' | 'post' | 'delete', action: () => Promise<void>) => {
     setError(null);
     setBusy(kind);
     try {
@@ -80,6 +81,22 @@ export default function CommunityScreen() {
     Alert.alert('Salir de la comunidad', `Dejarás de ser miembro de «${current.name}». Tus publicaciones se quedan.`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Salir', style: 'destructive', onPress: () => void run('join', () => leaveCommunity(current.id, uid)) },
+    ]);
+  };
+
+  const confirmDeleteCommunity = () => {
+    if (!current) return;
+    Alert.alert('Eliminar comunidad', `Se borrarán «${current.name}», sus publicaciones y sus miembros. No se puede deshacer.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: () =>
+          void run('delete', async () => {
+            await deleteCommunity(current.id);
+            router.navigate('/communities');
+          }),
+      },
     ]);
   };
 
@@ -133,9 +150,19 @@ export default function CommunityScreen() {
             {current.memberCount === 1 ? '1 miembro' : `${current.memberCount} miembros`} · creada por @{current.owner.username}
           </ThemedText>
           {isOwner ? (
-            <ThemedText variant="caption" color="textSecondary">
-              Eres quien la creó: puedes borrar cualquier publicación.
-            </ThemedText>
+            <>
+              <ThemedText variant="caption" color="textSecondary">
+                Eres quien la creó: puedes borrar cualquier publicación o la comunidad entera.
+              </ThemedText>
+              <Button
+                label="Eliminar comunidad"
+                icon="delete"
+                variant="danger"
+                onPress={confirmDeleteCommunity}
+                loading={busy === 'delete'}
+                testID="button-delete-community"
+              />
+            </>
           ) : (
             <Button
               label={isMember ? 'Salir de la comunidad' : 'Unirme'}

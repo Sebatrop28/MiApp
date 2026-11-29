@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
 
 import AboutScreen from '@/app/about';
 import FriendsScreen from '@/app/(tabs)/friends';
@@ -248,6 +249,28 @@ describe('navegación', () => {
     await fireEvent.press(screen.getByTestId('button-community-publish'));
     expect(await screen.findByText('Hola a todos')).toBeTruthy();
     expect(mockCommunities.createCommunityPost).toHaveBeenCalledWith('c1', expect.objectContaining({ uid: TEST_USER.uid }), 'Hola a todos');
+  });
+
+  it('quien creó la comunidad puede eliminarla', async () => {
+    mockFriends.addProfile({ uid: TEST_USER.uid, username: 'ana', displayName: 'Ana' });
+    mockCommunities.addCommunity({ id: 'k2', name: 'Cine', description: '', ownerUid: TEST_USER.uid, owner: { uid: TEST_USER.uid, username: 'ana', displayName: 'Ana' }, memberCount: 1, createdAt: 1 });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
+    await renderRouter(routes, { initialUrl: '/community/k2' });
+
+    await fireEvent.press(await screen.findByTestId('button-delete-community'));
+    await waitFor(() => expect(screen).toHavePathname('/communities'));
+    expect(mockCommunities.deleteCommunity).toHaveBeenCalledWith('k2');
+    expect(screen.queryByTestId('community-k2')).toBeNull();
+    alert.mockRestore();
+  });
+
+  it('no deja eliminar una comunidad ajena', async () => {
+    mockFriends.addProfile({ uid: TEST_USER.uid, username: 'ana', displayName: 'Ana' });
+    const luis = { uid: 'u9', username: 'luis', displayName: 'Luis' };
+    mockCommunities.addCommunity({ id: 'k3', name: 'Libros', description: '', ownerUid: 'u9', owner: luis, memberCount: 1, createdAt: 1 });
+    await renderRouter(routes, { initialUrl: '/community/k3' });
+    expect(await screen.findByTestId('button-toggle-membership')).toBeTruthy();
+    expect(screen.queryByTestId('button-delete-community')).toBeNull();
   });
 
   it('se une a una comunidad ajena para poder publicar', async () => {
