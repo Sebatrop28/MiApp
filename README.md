@@ -29,7 +29,7 @@ Base profesional de una aplicación Android construida con **React Native + Expo
 | Área | Detalle |
 | --- | --- |
 | Navegación | Expo Router con barra de pestañas nativa (Material 3 en Android): **Inicio**, **Notas**, **Amigos**, **Comunidades** y **Ajustes** (siempre al final). Rutas tipadas (`typedRoutes`). Pantalla 404 personalizada. |
-| Diseño | Sistema de diseño propio (`src/constants/theme.ts`): colores claro/oscuro (violeta con degradado a rosa), sombras suaves, espaciado, radios y tipografía. Iconos Material Symbols vía `expo-symbols`. Contenido con ancho máximo para tablets. |
+| Diseño | Sistema de diseño propio (`src/constants/theme.ts`): colores claro/oscuro (neutros con un acento verde azulado, sin degradados), bordes finos con sombras mínimas, espaciado, radios y tipografía. Iconos Material Symbols vía `expo-symbols`. Contenido con ancho máximo para tablets. |
 | Cuentas | Hay que iniciar sesión para usar la app. Registro con nombre, correo y contraseña (se envía un correo de verificación), inicio de sesión con correo o con **Google** (Android), recuperación de contraseña y cierre de sesión en *Ajustes*. La sesión se recuerda entre aperturas. Firebase Auth. |
 | Actualizaciones | *Ajustes → Actualizaciones*: buscar e instalar versiones nuevas sin reinstalar el APK (EAS Update) y opción **Actualizar automáticamente** (al abrir la app descarga la versión nueva y ofrece reiniciar). |
 | Inicio | Muro con tus publicaciones y las de la gente que **sigues**: texto (hasta 1000 caracteres), una foto y un enlace a un archivo o página (por ejemplo, de Google Drive). Cada publicación dura **24 horas** y muestra cuánto le queda. Se puede dar «me gusta» y borrar las propias. Hace falta tener nombre de usuario (pestaña Amigos) para publicar. Arriba, la pestaña **Cuentas recomendadas** muestra perfiles al azar de otras personas de la app (sin ti ni a quien ya sigues) con botón **Seguir** y «Ver otras cuentas». |
@@ -359,7 +359,7 @@ Las carpetas `android/` e `ios/` **no se versionan**: se generan con `npx expo p
 - **Navegar:** `const router = useRouter(); router.navigate('/settings')` o `<Link href="/about" />` (rutas tipadas).
 - **Cargar datos:** envuelve la función en `useCallback` y usa `useAsync(fn)`; obtienes `status` (`loading` / `refreshing` / `success` / `error`), `data`, `error`, `reload()` y `refresh()`.
 - **Nuevo ajuste persistente:** añade el campo a `Settings` y `DEFAULT_SETTINGS` en `src/services/settings-storage.ts`, valídalo en `sanitizeSettings` y úsalo con `useSettings().updateSetting(...)`.
-- **Estilos:** usa siempre los tokens de `theme.ts` y `useAppTheme()` (`colors`, `gradient` para el degradado de marca y `shadow` para la sombra de tarjetas); evita colores sueltos. En `ListRow` el prop `tone` cambia el color del icono y `leading` permite poner un `Avatar`.
+- **Estilos:** usa siempre los tokens de `theme.ts` y `useAppTheme()` (`colors` y `shadow` para la sombra de tarjetas; la paleta es neutra con un solo acento verde azulado, sin degradados); evita colores sueltos. En `ListRow` el prop `tone` cambia el color del icono y `leading` permite poner un `Avatar`.
 - **Iconos:** cualquier nombre de [Material Symbols](https://fonts.google.com/icons) (p. ej. `<Icon name="home" />`).
 
 ---

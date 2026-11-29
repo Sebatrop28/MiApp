@@ -29,7 +29,7 @@ export async function ensureChannels(): Promise<void> {
         name,
         description,
         importance: AndroidImportance.HIGH,
-        lightColor: '#6C4DF6',
+        lightColor: '#2F7A68',
       }),
     ),
   );

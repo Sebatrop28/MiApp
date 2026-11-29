@@ -13,6 +13,7 @@ import { TextField } from '@/components/ui/text-field';
 import { ThemedText } from '@/components/ui/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useFriends } from '@/context/friends-context';
+import { useAppTheme } from '@/hooks/use-theme';
 import { preparePostImage, type PreparedPostImage } from '@/services/post-media';
 import { createPost, toPostsErrorMessage } from '@/services/posts';
 import { POST_TEXT_MAX_LENGTH, validatePost } from '@/utils/posts';
@@ -21,6 +22,7 @@ export default function NewPostScreen() {
   const router = useRouter();
   const headerHeight = useHeaderHeight();
   const { profile } = useFriends();
+  const { colors } = useAppTheme();
   const [text, setText] = useState('');
   const [link, setLink] = useState('');
   const [image, setImage] = useState<PreparedPostImage | null>(null);
@@ -102,8 +104,8 @@ export default function NewPostScreen() {
               accessibilityRole="button"
               accessibilityLabel="Quitar foto"
               hitSlop={8}
-              style={styles.removeImage}>
-              <Icon name="close" size={20} color="onPrimary" />
+              style={[styles.removeImage, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Icon name="close" size={20} color="text" />
             </Pressable>
           </View>
         ) : (
@@ -134,6 +136,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });

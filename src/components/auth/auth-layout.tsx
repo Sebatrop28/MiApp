@@ -15,15 +15,15 @@ export interface AuthLayoutProps extends PropsWithChildren {
 
 /** Contenedor común de las pantallas de inicio de sesión y registro. */
 export function AuthLayout({ title, subtitle, testID, children }: AuthLayoutProps) {
-  const { colors, gradient } = useAppTheme();
+  const { colors } = useAppTheme();
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} testID={testID}>
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.content}>
             <View style={styles.header}>
-              <View style={[styles.logo, { backgroundImage: gradient, boxShadow: `0px 10px 24px ${colors.primary}55` }]}>
-                <Icon name="forum" size={34} color="onPrimary" />
+              <View style={[styles.logo, { backgroundColor: colors.primaryMuted }]}>
+                <Icon name="forum" size={30} color="primary" />
               </View>
               <ThemedText variant="display">{title}</ThemedText>
               <ThemedText color="textSecondary">{subtitle}</ThemedText>
